@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Ultimate 3D Particle Universe - Pro Edition</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    overflow: hidden;
+    background: #000000;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    touch-action: none;
+}
+
+canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+}
+
+/* Glassmorphism Controls Panel */
+.panel {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    width: min(340px, 90vw);
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 16px;
+    background: rgba(10, 10, 25, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    color: white;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+    z-index: 100;
+}
+
+.panel::-webkit-scrollbar {
+    width: 4px;
+}
+.panel::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.25);
+    border-radius: 4px;
+}
+
+.control-group {
+    margin-bottom: 14px;
+}
+
+.control-group label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-weight: 700;
+}
+
+.text-input-wrapper, .color-picker-wrapper {
+    display: flex;
+    gap: 6px;
+}
+
+.text-input-wrapper input[type="text"] {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    padding: 8px 12px;
+    color: white;
+    font-size: 13px;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.text-input-wrapper input[type="text"]:focus {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(100, 180, 255, 0.8);
+    box-shadow: 0 0 10px rgba(100, 180, 255, 0.3);
+}
+
+.color-picker-wrapper input[type="color"] {
+    flex: 1;
+    height: 34px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.btn-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.btn-grid.quad {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+button {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: white;
+    padding: 8px 4px;
+    border-radius: 10px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+button:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+button.active {
+    background: rgba(100, 180, 255, 0.4);
+    border-color: rgba(100, 180, 255, 0.8);
+    box-shadow: 0 0 14px rgba(100, 180, 255, 0.45);
+}
+
+button.special {
+    background: rgba(255, 100, 200, 0.25);
+    border-color: rgba(255, 100, 200, 0.5);
+}
+
+button.special.active {
+    background: rgba(255, 100, 200, 0.5);
+    box-shadow: 0 0 16px rgba(255, 100, 200, 0.6);
+}
+
+button.blast-btn {
+    background: rgba(255, 50, 80, 0.35);
+    border-color: rgba(255, 50, 80, 0.7);
+    font-weight: 700;
+}
+
+button.blast-btn:hover {
+    background: rgba(255, 50, 80, 0.6);
+    box-shadow: 0 0 16px rgba(255, 50, 80, 0.8);
+}
+
+button.btn-accent {
+    background: rgba(100, 180, 255, 0.3);
+    border-color: rgba(100, 180, 255, 0.6);
+    font-weight: 600;
+}
+
+input[type="range"] {
+    width: 100%;
+    accent-color: #64b4ff;
+    cursor: pointer;
+}
+
+.hud {
+    position: fixed;
+    bottom: 15px;
+    left: 15px;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 12px;
+    pointer-events: none;
+    line-height: 1.5;
+    z-index: 10;
+    background: rgba(0,0,0,0.5);
+    padding: 10px 14px;
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+@media (max-width: 600px) {
+    .hud { display: none; }
+    .panel { top: 10px; right: 10px; }
+}
+</style>
+
+<!-- Load Three.js, OrbitControls & Post-Processing Bloom Scripts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+</head>
+
+<body>
+
+<div class="hud">
+    🖱️ <b>Rotate:</b> Drag / 1 Finger<br>
+    🔍 <b>Zoom:</b> Scroll / Pinch<br>
+    💥 <b>Explode:</b> Double Click / Click Blast Button
+</div>
+
+<div class="panel">
+    <div class="control-group">
+        <label>Custom Star Text</label>
+        <div class="text-input-wrapper">
+            <input type="text" id="text-input" placeholder="Type your name..." value="GALAXY" maxlength="14">
+            <button id="btn-text-render" class="btn-accent">Render</button>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label>3D Shape Geometry</label>
+        <div class="btn-grid">
+            <button data-shape="galaxy" class="active">🌌 Galaxy</button>
+            <button data-shape="text">✍️ Name</button>
+            <button data-shape="saturn">🪐 Saturn</button>
+            <button data-shape="dna">🧬 DNA</button>
+            <button data-shape="torus">🍩 Torus</button>
+            <button data-shape="heart">❤️ Heart</button>
+            <button data-shape="sphere">🔮 Sphere</button>
+            <button data-shape="blackhole">🕳️ BlackHole</button>
+            <button data-shape="cube">🧊 Cube</button>
+            <button data-shape="helix">🌀 Helix</button>
+            <button data-shape="hourglass">⏳ Hourglass</button>
+            <button data-shape="wave">🌊 Wave</button>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label>Color Themes</label>
+        <div class="btn-grid">
+            <button data-theme="nebula" class="active">DeepSpace</button>
+            <button data-theme="fire">Solar Fire</button>
+            <button data-theme="cyber">Cyberpunk</button>
+            <button data-theme="aurora">Aurora</button>
+            <button data-theme="rainbow">Rainbow</button>
+            <button data-theme="gold">Gold Dust</button>
+            <button data-theme="emerald">Emerald</button>
+            <button data-theme="toxic">Toxic Acid</button>
+            <button data-theme="supernova">Supernova</button>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label>Custom Dual Color Scheme</label>
+        <div class="color-picker-wrapper">
+            <input type="color" id="picker-col1" value="#ff0080">
+            <input type="color" id="picker-col2" value="#00f0ff">
+            <button id="btn-apply-custom-color" class="btn-accent">Apply Custom</button>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label>Interaction Physics</label>
+        <div class="btn-grid quad">
+            <button data-mode="attract" class="active">Attract</button>
+            <button data-mode="repel">Repel</button>
+            <button data-mode="vortex">Vortex Twist</button>
+            <button data-mode="gravity">Gravity Well</button>
+            <button data-mode="pulse">Pulse Waves</button>
+            <button data-mode="none">Orbit Only</button>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label>Explosion Action & Settings</label>
+        <button id="btn-blast" class="blast-btn" style="width: 100%; padding: 10px; margin-bottom: 8px;">💥 Blast / Explode Shape</button>
+        <label>Blast Force (<span id="val-blast">35</span>)</label>
+        <input type="range" id="slider-blast" min="10" max="100" step="5" value="35">
+    </div>
+
+    <div class="control-group">
+        <label>Animation & Render Effects</label>
+        <div class="btn-grid quad">
+            <button id="btn-autorotate" class="special">🔄 Auto Rotate</button>
+            <button id="btn-audio" class="special">🎵 Mic Audio</button>
+            <button id="btn-pause" class="special">⏸️ Freeze</button>
+            <button id="btn-randomize" class="special">🔀 Scatter</button>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label>Particle Size (<span id="val-size">2.2</span>)</label>
+        <input type="range" id="slider-size" min="0.5" max="6.0" step="0.1" value="2.2">
+    </div>
+
+    <div class="control-group">
+        <label>Glow Intensity (<span id="val-bloom">1.2</span>)</label>
+        <input type="range" id="slider-bloom" min="0.0" max="3.0" step="0.1" value="1.2">
+    </div>
+</div>
+
+<script>
+// ==========================================
+// SCENE & POST-PROCESSING GLOW SETUP
+// ==========================================
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x000000, 0.001);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
+camera.position.set(0, 120, 300);
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.rotateSpeed = 0.8;
+controls.zoomSpeed = 1.2;
+
+// Post-Processing Bloom (Glow Shader)
+const renderScene = new THREE.RenderPass(scene, camera);
+const bloomPass = new THREE.UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    1.2, // strength
+    0.4, // radius
+    0.85 // threshold
+);
+
+const composer = new THREE.EffectComposer(renderer);
+composer.addPass(renderScene);
+composer.addPass(bloomPass);
+
+// ==========================================
+// COLOR PALETTES & STATE VARIABLES
+// ==========================================
+let currentShape = 'galaxy';
+let currentMode = 'attract';
+let currentTheme = 'nebula';
+let customText = 'GALAXY';
+let autoRotate = false;
+let isPaused = false;
+let audioActive = false;
+let audioAnalyser, audioDataArray;
+let blastForceValue = 35;
+
+const themes = {
+    nebula: [new THREE.Color('#64b4ff'), new THREE.Color('#9664ff'), new THREE.Color('#ff64dc'), new THREE.Color('#50f0ff'), new THREE.Color('#ffffff')],
+    fire: [new THREE.Color('#ff2200'), new THREE.Color('#ff7700'), new THREE.Color('#ffdd00'), new THREE.Color('#ff0055'), new THREE.Color('#ffffff')],
+    cyber: [new THREE.Color('#00ffcc'), new THREE.Color('#ff00a0'), new THREE.Color('#7a00ff'), new THREE.Color('#0099ff'), new THREE.Color('#ffffff')],
+    aurora: [new THREE.Color('#00ff88'), new THREE.Color('#00e1ff'), new THREE.Color('#0044ff'), new THREE.Color('#7700ff'), new THREE.Color('#d400ff')],
+    rainbow: [new THREE.Color('#ff0000'), new THREE.Color('#ff7700'), new THREE.Color('#ffff00'), new THREE.Color('#00ff00'), new THREE.Color('#00ffff'), new THREE.Color('#ff00ff')],
+    gold: [new THREE.Color('#ffcc00'), new THREE.Color('#ff9900'), new THREE.Color('#ffeeaa'), new THREE.Color('#cc8800'), new THREE.Color('#ffffff')],
+    emerald: [new THREE.Color('#00ff66'), new THREE.Color('#00cc44'), new THREE.Color('#33ff99'), new THREE.Color('#009933'), new THREE.Color('#e0ffed')],
+    toxic: [new THREE.Color('#aaff00'), new THREE.Color('#00ff44'), new THREE.Color('#66ff00'), new THREE.Color('#11dd00'), new THREE.Color('#ffffff')],
+    supernova: [new THREE.Color('#ff0055'), new THREE.Color('#ffaa00'), new THREE.Color('#5500ff'), new THREE.Color('#00ffff'), new THREE.Color('#ffffff')]
+};
+
+// ==========================================
+// PARTICLE BUFFER SYSTEM
+// ==========================================
+const PARTICLE_COUNT = 32000;
+const geometry = new THREE.BufferGeometry();
+
+const currentPositions = new Float32Array(PARTICLE_COUNT * 3);
+const targetPositions = new Float32Array(PARTICLE_COUNT * 3);
+const velocities = new Float32Array(PARTICLE_COUNT * 3);
+const colors = new Float32Array(PARTICLE_COUNT * 3);
+const targetColors = new Float32Array(PARTICLE_COUNT * 3);
+const seeds = new Float32Array(PARTICLE_COUNT);
+
+for (let i = 0; i < PARTICLE_COUNT; i++) {
+    seeds[i] = Math.random();
+    currentPositions[i * 3] = (Math.random() - 0.5) * 600;
+    currentPositions[i * 3 + 1] = (Math.random() - 0.5) * 600;
+    currentPositions[i * 3 + 2] = (Math.random() - 0.5) * 600;
+}
+
+function createParticleTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.2, 'rgba(255,255,255,0.8)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.2)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
+    const texture = new THREE.Texture(canvas);
+    texture.needsUpdate = true;
+    return texture;
+}
+
+const material = new THREE.PointsMaterial({
+    size: 2.2,
+    map: createParticleTexture(),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    vertexColors: true
+});
+
+geometry.setAttribute('position', new THREE.BufferAttribute(currentPositions, 3));
+geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+const particleSystem = new THREE.Points(geometry, material);
+scene.add(particleSystem);
+
+// ==========================================
+// 2D CANVAS TEXT PIXEL EXTRACTION ENGINE
+// ==========================================
+function getTextCoordinates(str) {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 600;
+    canvas.height = 200;
+
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.font = 'bold 90px Arial, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(str.toUpperCase(), canvas.width / 2, canvas.height / 2);
+
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const pixels = imgData.data;
+    const points = [];
+
+    const step = 3;
+    for (let y = 0; y < canvas.height; y += step) {
+        for (let x = 0; x < canvas.width; x += step) {
+            const index = (y * canvas.width + x) * 4;
+            if (pixels[index] > 128) {
+                points.push({
+                    x: (x - canvas.width / 2) * 1.3,
+                    y: -(y - canvas.height / 2) * 1.3
+                });
+            }
+        }
+    }
+    return points;
+}
+
+// ==========================================
+// FORMULA ENGINE FOR 3D SHAPES & TEXT
+// ==========================================
+function calculateTargets() {
+    const palette = themes[currentTheme];
+    let textPoints = [];
+
+    if (currentShape === 'text') {
+        textPoints = getTextCoordinates(customText);
+    }
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+        const u = Math.random();
+        const v = Math.random();
+        const seed = seeds[i];
+        let x = 0, y = 0, z = 0;
+
+        if (currentShape === 'text') {
+            if (textPoints.length > 0) {
+                const pt = textPoints[i % textPoints.length];
+                x = pt.x + (Math.random() - 0.5) * 2;
+                y = pt.y + (Math.random() - 0.5) * 2;
+                z = (Math.random() - 0.5) * 15;
+            } else {
+                x = (Math.random() - 0.5) * 200;
+                y = (Math.random() - 0.5) * 100;
+                z = (Math.random() - 0.5) * 20;
+            }
+        }
+        else if (currentShape === 'galaxy') {
+            const arms = 4;
+            const r = Math.pow(u, 0.65) * 200;
+            const theta = r * 0.08 + ((i % arms) * (Math.PI * 2 / arms));
+            x = Math.cos(theta) * r + (Math.random() - 0.5) * 12;
+            z = Math.sin(theta) * r + (Math.random() - 0.5) * 12;
+            y = (Math.random() - 0.5) * (200 - r) * 0.15;
+        } 
+        else if (currentShape === 'saturn') {
+            if (i < PARTICLE_COUNT * 0.3) {
+                const r = Math.cbrt(u) * 48;
+                const theta = u * Math.PI * 2;
+                const phi = Math.acos(2 * v - 1);
+                x = r * Math.sin(phi) * Math.cos(theta);
+                y = r * Math.sin(phi) * Math.sin(theta);
+                z = r * Math.cos(phi);
+            } else {
+                const r = 70 + u * 100;
+                const theta = v * Math.PI * 2;
+                x = Math.cos(theta) * r;
+                z = Math.sin(theta) * r;
+                y = (Math.random() - 0.5) * 4;
+                const tilt = 0.45;
+                const ry = y * Math.cos(tilt) - z * Math.sin(tilt);
+                const rz = y * Math.sin(tilt) + z * Math.cos(tilt);
+                y = ry; z = rz;
+            }
+        } 
+        else if (currentShape === 'dna') {
+            const height = 260;
+            const t = (u - 0.5) * height;
+            const strand = (i % 2 === 0) ? 0 : Math.PI;
+            const radius = 45;
+            const angle = t * 0.08 + strand;
+            x = Math.cos(angle) * radius + (Math.random() - 0.5) * 6;
+            z = Math.sin(angle) * radius + (Math.random() - 0.5) * 6;
+            y = t;
+            if (i % 7 === 0) {
+                const bridge = (Math.random() - 0.5) * radius * 2;
+                x = Math.cos(angle) * bridge;
+                z = Math.sin(angle) * bridge;
+            }
+        }
+        else if (currentShape === 'torus') {
+            const R = 90;
+            const r = 35;
+            const uAngle = u * Math.PI * 2;
+            const vAngle = v * Math.PI * 2;
+            x = (R + r * Math.cos(vAngle)) * Math.cos(uAngle);
+            y = (R + r * Math.cos(vAngle)) * Math.sin(uAngle);
+            z = r * Math.sin(vAngle);
+        }
+        else if (currentShape === 'heart') {
+            const t = (u - 0.5) * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3);
+            const hy = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+            const depthFactor = Math.sin(Math.acos(Math.min(1, Math.max(-1, 2 * v - 1))));
+            const scale = 5.5;
+            x = hx * scale;
+            y = hy * scale;
+            z = (Math.random() - 0.5) * 35 * depthFactor;
+        } 
+        else if (currentShape === 'sphere') {
+            const r = 120 * Math.cbrt(u);
+            const theta = u * Math.PI * 2;
+            const phi = Math.acos(2 * v - 1);
+            x = r * Math.sin(phi) * Math.cos(theta);
+            y = r * Math.sin(phi) * Math.sin(theta);
+            z = r * Math.cos(phi);
+        } 
+        else if (currentShape === 'blackhole') {
+            const r = 15 + u * 180;
+            const theta = u * Math.PI * 24;
+            x = Math.cos(theta) * r;
+            z = Math.sin(theta) * r;
+            y = (Math.random() - 0.5) * (r * 0.1);
+        } 
+        else if (currentShape === 'cube') {
+            const size = 160;
+            x = (Math.random() - 0.5) * size;
+            y = (Math.random() - 0.5) * size;
+            z = (Math.random() - 0.5) * size;
+        }
+        else if (currentShape === 'helix') {
+            const t = (u - 0.5) * 20;
+            const r = 60;
+            x = r * Math.cos(t * 3);
+            z = r * Math.sin(t * 3);
+            y = t * 12;
+        }
+        else if (currentShape === 'hourglass') {
+            const h = (u - 0.5) * 220;
+            const r = Math.abs(h) * 0.5 + 5;
+            const theta = v * Math.PI * 2;
+            x = r * Math.cos(theta);
+            z = r * Math.sin(theta);
+            y = h;
+        }
+        else if (currentShape === 'wave') {
+            x = (u - 0.5) * 300;
+            z = (v - 0.5) * 300;
+            y = Math.sin(x * 0.05) * 30 + Math.cos(z * 0.05) * 30;
+        }
+
+        targetPositions[i3] = x;
+        targetPositions[i3 + 1] = y;
+        targetPositions[i3 + 2] = z;
+
+        const color = palette[Math.floor(seed * palette.length)];
+        targetColors[i3] = color.r;
+        targetColors[i3 + 1] = color.g;
+        targetColors[i3 + 2] = color.b;
+    }
+}
+
+calculateTargets();
+
+for (let i = 0; i < PARTICLE_COUNT * 3; i++) {
+    colors[i] = targetColors[i];
+}
+geometry.attributes.color.needsUpdate = true;
+
+// ==========================================
+// INTERACTION & RAYCASTING
+// ==========================================
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2(-999, -999);
+const mouse3D = new THREE.Vector3();
+const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+
+function updateMouse(clientX, clientY) {
+    mouse.x = (clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    plane.normal.copy(camera.getWorldDirection(plane.normal).negate());
+    raycaster.ray.intersectPlane(plane, mouse3D);
+}
+
+window.addEventListener('pointermove', e => updateMouse(e.clientX, e.clientY));
+window.addEventListener('touchmove', e => {
+    if (e.touches.length > 0) updateMouse(e.touches[0].clientX, e.touches[0].clientY);
+});
+
+// Shockwave Detonation Engine
+function explode(x, y, z, blastForce = blastForceValue) {
+    const explosionCenter = new THREE.Vector3(x, y, z);
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+        const p = new THREE.Vector3(currentPositions[i3], currentPositions[i3 + 1], currentPositions[i3 + 2]);
+        const dist = p.distanceTo(explosionCenter);
+        if (dist < 250) {
+            const force = (1 - dist / 250) * blastForce;
+            const dir = p.sub(explosionCenter).normalize();
+            velocities[i3] += (dir.x + (Math.random() - 0.5) * 0.5) * force;
+            velocities[i3 + 1] += (dir.y + (Math.random() - 0.5) * 0.5) * force;
+            velocities[i3 + 2] += (dir.z + (Math.random() - 0.5) * 0.5) * force;
+        }
+    }
+}
+
+window.addEventListener('dblclick', () => explode(mouse3D.x, mouse3D.y, mouse3D.z));
+
+// Dedicated UI Blast Button Event
+document.getElementById('btn-blast').addEventListener('click', () => {
+    explode(0, 0, 0, blastForceValue);
+});
+
+// ==========================================
+// CONTROLS & EVENT LISTENERS
+// ==========================================
+function triggerRenderText() {
+    const val = document.getElementById('text-input').value.trim();
+    if (val.length > 0) {
+        customText = val;
+        currentShape = 'text';
+        document.querySelectorAll('[data-shape]').forEach(b => b.classList.remove('active'));
+        document.querySelector('[data-shape="text"]').classList.add('active');
+        calculateTargets();
+    }
+}
+
+document.getElementById('btn-text-render').addEventListener('click', triggerRenderText);
+document.getElementById('text-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') triggerRenderText();
+});
+
+document.querySelectorAll('[data-shape]').forEach(btn => {
+    btn.addEventListener('click', e => {
+        e.stopPropagation();
+        document.querySelectorAll('[data-shape]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentShape = btn.dataset.shape;
+        calculateTargets();
+    });
+});
+
+document.querySelectorAll('[data-theme]').forEach(btn => {
+    btn.addEventListener('click', e => {
+        e.stopPropagation();
+        document.querySelectorAll('[data-theme]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTheme = btn.dataset.theme;
+        calculateTargets();
+    });
+});
+
+// Apply Custom Color Scheme
+document.getElementById('btn-apply-custom-color').addEventListener('click', () => {
+    const col1 = new THREE.Color(document.getElementById('picker-col1').value);
+    const col2 = new THREE.Color(document.getElementById('picker-col2').value);
+    themes['custom'] = [col1, col2, new THREE.Color('#ffffff')];
+    currentTheme = 'custom';
+    document.querySelectorAll('[data-theme]').forEach(b => b.classList.remove('active'));
+    calculateTargets();
+});
+
+document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.addEventListener('click', e => {
+        e.stopPropagation();
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.dataset.mode;
+    });
+});
+
+// Particle Size Slider
+document.getElementById('slider-size').addEventListener('input', e => {
+    material.size = parseFloat(e.target.value);
+    document.getElementById('val-size').innerText = e.target.value;
+});
+
+// Bloom Strength Slider
+document.getElementById('slider-bloom').addEventListener('input', e => {
+    bloomPass.strength = parseFloat(e.target.value);
+    document.getElementById('val-bloom').innerText = e.target.value;
+});
+
+// Blast Force Slider
+document.getElementById('slider-blast').addEventListener('input', e => {
+    blastForceValue = parseFloat(e.target.value);
+    document.getElementById('val-blast').innerText = e.target.value;
+});
+
+// Freeze/Pause Animation
+const btnPause = document.getElementById('btn-pause');
+btnPause.addEventListener('click', e => {
+    e.stopPropagation();
+    isPaused = !isPaused;
+    btnPause.classList.toggle('active', isPaused);
+});
+
+// Scatter/Randomize Particles
+document.getElementById('btn-randomize').addEventListener('click', () => {
+    explode(0, 0, 0, blastForceValue * 1.5);
+});
+
+// Auto Rotation Toggle
+const btnAuto = document.getElementById('btn-autorotate');
+btnAuto.addEventListener('click', e => {
+    e.stopPropagation();
+    autoRotate = !autoRotate;
+    btnAuto.classList.toggle('active', autoRotate);
+});
+
+// Microphone Audio Reactive Mode
+const btnAudio = document.getElementById('btn-audio');
+btnAudio.addEventListener('click', async e => {
+    e.stopPropagation();
+    if (!audioActive) {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const source = audioCtx.createMediaStreamSource(stream);
+            audioAnalyser = audioCtx.createAnalyser();
+            audioAnalyser.fftSize = 64;
+            source.connect(audioAnalyser);
+            audioDataArray = new Uint8Array(audioAnalyser.frequencyBinCount);
+            audioActive = true;
+            btnAudio.classList.add('active');
+        } catch (err) {
+            alert('Microphone access is required for Audio Reactive mode.');
+        }
+    } else {
+        audioActive = false;
+        btnAudio.classList.remove('active');
+    }
+});
+
+// ==========================================
+// ANIMATION LOOP
+// ==========================================
+let pulseTime = 0;
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    if (isPaused) {
+        controls.update();
+        composer.render();
+        return;
+    }
+
+    pulseTime += 0.05;
+    const posAttr = geometry.attributes.position;
+    const colAttr = geometry.attributes.color;
+
+    if (autoRotate) {
+        particleSystem.rotation.y += 0.005;
+        particleSystem.rotation.x += 0.002;
+    } else {
+        particleSystem.rotation.y += 0.001;
+    }
+
+    // Audio Analysis Pulsing
+    let audioBoost = 1.0;
+    if (audioActive && audioAnalyser) {
+        audioAnalyser.getByteFrequencyData(audioDataArray);
+        let sum = 0;
+        for (let i = 0; i < audioDataArray.length; i++) sum += audioDataArray[i];
+        const avg = sum / audioDataArray.length;
+        audioBoost = 1.0 + (avg / 255) * 1.8;
+    }
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+
+        // Spring position target calculations with Audio Boost scaling
+        const spring = 0.025;
+        const tx = targetPositions[i3] * audioBoost;
+        const ty = targetPositions[i3 + 1] * audioBoost;
+        const tz = targetPositions[i3 + 2] * audioBoost;
+
+        velocities[i3] += (tx - currentPositions[i3]) * spring;
+        velocities[i3 + 1] += (ty - currentPositions[i3 + 1]) * spring;
+        velocities[i3 + 2] += (tz - currentPositions[i3 + 2]) * spring;
+
+        // Pointer Physics & Extra Mechanics
+        if (currentMode !== 'none' && mouse3D) {
+            const p = new THREE.Vector3(currentPositions[i3], currentPositions[i3 + 1], currentPositions[i3 + 2]);
+            const localMouse = mouse3D.clone().applyMatrix4(particleSystem.matrixWorld.clone().invert());
+            const dist = p.distanceTo(localMouse);
+
+            if (dist < 140) {
+                const force = (1 - dist / 140);
+
+                if (currentMode === 'attract') {
+                    const dir = localMouse.sub(p).normalize();
+                    velocities[i3] += dir.x * force * 1.6;
+                    velocities[i3 + 1] += dir.y * force * 1.6;
+                    velocities[i3 + 2] += dir.z * force * 1.6;
+                } 
+                else if (currentMode === 'repel') {
+                    const dir = p.sub(localMouse).normalize();
+                    velocities[i3] += dir.x * force * 4.2;
+                    velocities[i3 + 1] += dir.y * force * 4.2;
+                    velocities[i3 + 2] += dir.z * force * 4.2;
+                } 
+                else if (currentMode === 'vortex') {
+                    velocities[i3] += -p.z * force * 0.06;
+                    velocities[i3 + 2] += p.x * force * 0.06;
+                }
+                else if (currentMode === 'gravity') {
+                    const dir = new THREE.Vector3(0, 0, 0).sub(p).normalize();
+                    velocities[i3] += dir.x * force * 2.0;
+                    velocities[i3 + 1] += dir.y * force * 2.0;
+                    velocities[i3 + 2] += dir.z * force * 2.0;
+                }
+                else if (currentMode === 'pulse') {
+                    const wave = Math.sin(pulseTime - dist * 0.05);
+                    velocities[i3] += p.x * wave * 0.01;
+                    velocities[i3 + 1] += p.y * wave * 0.01;
+                    velocities[i3 + 2] += p.z * wave * 0.01;
+                }
+            }
+        }
+
+        // Friction Damping
+        velocities[i3] *= 0.88;
+        velocities[i3 + 1] *= 0.88;
+        velocities[i3 + 2] *= 0.88;
+
+        currentPositions[i3] += velocities[i3];
+        currentPositions[i3 + 1] += velocities[i3 + 1];
+        currentPositions[i3 + 2] += velocities[i3 + 2];
+
+        // Color Morphing
+        colors[i3] += (targetColors[i3] - colors[i3]) * 0.05;
+        colors[i3 + 1] += (targetColors[i3 + 1] - colors[i3 + 1]) * 0.05;
+        colors[i3 + 2] += (targetColors[i3 + 2] - colors[i3 + 2]) * 0.05;
+    }
+
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+
+    controls.update();
+    composer.render();
+}
+
+animate();
+
+// Resizing Listener
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    composer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+
+</body>
+</html>
